@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Fork of [Nodemana/ActualBudget-UpBank-TransactionImporter](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter)
+> [davos1997/ActualBudget-UpBank-TransactionImporter-2up-support](https://github.com/davos1997/ActualBudget-UpBank-TransactionImporter-2up-support) – fork of [Nodemana/ActualBudget-UpBank-TransactionImporter](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter)
 > adding **2Up / multiple Up users**, a **web UI** for setup, and **editable settings** such as sync frequency.
 
 **Automatically sync your Up Bank transactions with Actual Budget** – no manual CSV exports needed!
@@ -33,7 +33,7 @@ Save this as `docker-compose.yml` (or use the one in this repo):
 ```yml
 services:
   actualbudgetupimporter:
-    build: https://github.com/YOUR_USERNAME/ActualBudget-UpBank-TransactionImporter.git#main
+    build: https://github.com/davos1997/ActualBudget-UpBank-TransactionImporter-2up-support.git#main
     container_name: actualbudget-up-sync
     ports:
       - "8080:8080"
@@ -48,6 +48,7 @@ Then run `docker compose up -d`.
 
 ℹ️ If Actual runs on the **same machine** and you normally open it at `http://localhost:5006`, either use your machine's LAN IP
 (e.g. `http://192.168.1.20:5006`) in the web UI, or add `network_mode: host` (and remove `ports:`).
+On **Docker Desktop (Windows/Mac)** use `http://host.docker.internal:5006`.
 
 ### 2. Open the web UI
 
@@ -138,7 +139,7 @@ BankAPICollect/
 
 ## Need Help? Found a Bug?
 
-- [Open an Issue](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter/issues)
+- [Open an Issue](https://github.com/davos1997/ActualBudget-UpBank-TransactionImporter-2up-support/issues)
 
 ## Contributing
 

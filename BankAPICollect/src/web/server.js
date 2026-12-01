@@ -100,7 +100,7 @@ function actualCfgFromBody(body = {}) {
 function friendlyActualError(e) {
     const msg = e?.message || String(e);
     if (/network-failure|ECONNREFUSED|fetch failed|ENOTFOUND/i.test(msg)) {
-        return `Couldn't reach the Actual server (${msg}). Check the URL - if Actual runs on the same machine, the container may need network_mode: host or the machine's LAN IP instead of localhost.`;
+        return `Couldn't reach the Actual server (${msg}). Check the URL - if Actual runs on the same machine, use http://host.docker.internal:5006 (Docker Desktop on Windows/Mac), the machine's LAN IP, or network_mode: host instead of localhost.`;
     }
     if (/invalid-password|password/i.test(msg)) return `Actual rejected the login (${msg}). Check the server password.`;
     if (/decrypt|encrypt|key/i.test(msg)) return `Couldn't open the budget (${msg}). If end-to-end encryption is on, check the encryption password.`;

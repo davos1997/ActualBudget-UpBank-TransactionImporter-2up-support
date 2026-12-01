@@ -134,7 +134,7 @@
           <div class="grid two">
             <label>Server URL
               <input id="actual-url" placeholder="http://192.168.1.20:5006" required>
-              <small>The address you open Actual at. From inside Docker, <code>localhost</code> means the container itself - use your computer's IP or <code>network_mode: host</code>.</small>
+              <small>The address you open Actual at. From inside Docker, <code>localhost</code> means the container itself. On Docker Desktop (Windows/Mac) use <code>http://host.docker.internal:5006</code>; on Linux use your computer's IP or <code>network_mode: host</code>.</small>
             </label>
             <label>Server password
               <input id="actual-password" type="password" autocomplete="off">
