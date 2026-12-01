@@ -1,55 +1,40 @@
-const BankAPILib = require('./src/functions/GetBankTransactions');
-require('dotenv').config();
-const cron = require('node-cron');
+// Entry point: starts the web UI, applies the sync schedule and (optionally)
+// runs a sync when the container starts.
 
-async function GetAccounts() {
-    try {
-        const UpResponse = await BankAPILib.AuthenticateUp();
-        console.log("========================================================================================");
-        console.log("===========================Up Accounts==================================================");
-        console.log("========================================================================================");
+try { require('dotenv').config(); } catch { /* dotenv is optional */ }
 
-        await BankAPILib.getUpAccounts(UpResponse);
-        console.log("========================================================================================");
-        console.log("===========================Actual Budget Accounts=======================================");
-        console.log("========================================================================================");
+const logger = require('./src/logger');
+logger.install();
 
-        await BankAPILib.getBudgetAccounts();
-    } catch (error) {
-        console.error('Error in GetAccounts:', error);
+const config = require('./src/config');
+const scheduler = require('./src/scheduler');
+const { runSync } = require('./src/sync');
+const web = require('./src/web/server');
+
+async function main() {
+    const cfg = config.load();
+    logger.registerSecrets(config.allSecrets(cfg));
+    console.log(`Up → Actual Budget importer starting (config from ${cfg.source === 'file' ? config.CONFIG_PATH : 'environment variables'})`);
+
+    if (process.env.DISABLE_WEB_UI !== 'true') web.start();
+
+    if (!config.isConfigured(cfg)) {
+        console.log('Setup not complete yet - open the web UI to add your Up and Actual Budget details.');
+    }
+
+    scheduler.apply(cfg.settings);
+
+    if (config.isConfigured(cfg)) {
+        const state = config.loadState();
+        const needsFull = cfg.settings.fullSyncOnStartup || !state.lastFullSyncAt;
+        await runSync({ mode: needsFull ? 'full' : 'incremental', reason: 'startup' });
     }
 }
 
-async function startup() {
-  try {
-    await GetAccounts();
-    const connection = await BankAPILib.AuthenticateUp();
-    const accounts = connection.data.data;
+process.on('unhandledRejection', e => console.error('Unhandled error:', e));
+process.on('SIGTERM', () => { console.log('Shutting down'); process.exit(0); });
+process.on('SIGINT', () => process.exit(0));
 
-    await BankAPILib.uploadTransactions(accounts);
-  } catch (error) {
-    console.error('Error:', error);
-  }
-}
-
-async function update() {
-  try {
-    const connection = await BankAPILib.AuthenticateUp();
-    const dailyTransactions = await BankAPILib.fetchTransactionsForPastWeek(connection);
-    await BankAPILib.uploadWeeklyTransactions(dailyTransactions);
-  } catch (error) {
-    console.error('Error:', error);
-  }
-}
-
-startup();
-
-const scheduleExpr = process.env.CRON_SCHEDULE || '0 * * * *'; // Default to every hour if not set
-  if (!cron.validate(scheduleExpr)) {
-    console.error('Invalid CRON_SCHEDULE expression. Please check your environment variable.');
-    process.exit(1);
-  }
-  cron.schedule(scheduleExpr, async () => {
-    await update();
-  });
-  console.log(`Cron job scheduled with expression: ${scheduleExpr}. Waiting for next execution.`);
+main().catch(e => {
+    console.error('Fatal error during startup:', e);
+});
