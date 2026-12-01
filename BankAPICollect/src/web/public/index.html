@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Up → Actual Budget Importer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Login -->
+  <div id="login" class="login hidden">
+    <form id="login-form" class="card login-card">
+      <h1>Up <span class="arrow">→</span> Actual</h1>
+      <p class="muted">Enter the web UI password to continue.</p>
+      <label>Password <input type="password" id="login-password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p id="login-error" class="error-text"></p>
+    </form>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand">Up <span class="arrow">→</span> Actual <span class="version" id="version"></span></div>
+      <div class="topbar-right">
+        <span id="sync-pill" class="pill">…</span>
+        <button id="logout" class="btn ghost small hidden">Sign out</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="up">Up accounts</button>
+      <button data-tab="actual">Actual Budget</button>
+      <button data-tab="mapping">Account mapping</button>
+      <button data-tab="settings">Settings</button>
+      <button data-tab="logs">Logs</button>
+    </nav>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab">
+        <div id="env-banner" class="banner hidden">
+          Settings are currently coming from environment variables. Saving anything here stores them in
+          <code>/data/config.json</code>, which then takes priority over the environment.
+        </div>
+        <div id="password-banner" class="banner warn hidden">
+          This web UI has no password. If other people can reach this port, set one under <a href="#settings" data-goto="settings">Settings</a>.
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h2>Setup</h2>
+            <ol class="checklist" id="checklist">
+              <li data-step="up"><span class="tick"></span><div><strong>Add your Up token(s)</strong><small>One per person, including both 2Up partners.</small></div><a href="#up" data-goto="up">Open</a></li>
+              <li data-step="actual"><span class="tick"></span><div><strong>Connect Actual Budget</strong><small>Server URL, password and Sync ID.</small></div><a href="#actual" data-goto="actual">Open</a></li>
+              <li data-step="mapping"><span class="tick"></span><div><strong>Map accounts</strong><small>Choose which Actual account each Up account goes to.</small></div><a href="#mapping" data-goto="mapping">Open</a></li>
+              <li data-step="schedule"><span class="tick"></span><div><strong>Choose how often to sync</strong><small id="schedule-summary">Hourly by default.</small></div><a href="#settings" data-goto="settings">Open</a></li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <h2>Sync</h2>
+            <dl class="facts">
+              <dt>Last sync</dt><dd id="last-sync">Never</dd>
+              <dt>Next sync</dt><dd id="next-sync">—</dd>
+              <dt>Schedule</dt><dd id="schedule-text">—</dd>
+            </dl>
+            <div class="row gap">
+              <button class="btn primary" id="sync-now">Sync now</button>
+              <button class="btn" id="sync-full" title="Re-imports everything since your sync start date. Existing transactions are not duplicated.">Full resync</button>
+            </div>
+            <p class="muted small">“Sync now” imports the last <span id="lookback-days">7</span> days. Duplicates are skipped automatically.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Last run</h2>
+          <div id="last-run" class="muted">No syncs yet.</div>
+        </div>
+
+        <div class="card">
+          <h2>History</h2>
+          <table class="table" id="history">
+            <thead><tr><th>When</th><th>Type</th><th>Trigger</th><th>Result</th><th class="num">Added</th><th class="num">Updated</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- UP -->
+      <section id="tab-up" class="tab hidden">
+        <div class="card">
+          <h2>Up users</h2>
+          <p class="muted">
+            Add a personal access token for each person whose accounts you want to sync. If you and your partner share a
+            <strong>2Up</strong> account, add both tokens: the shared account is detected and imported once, and transfers
+            between your individual accounts and 2Up are linked in Actual.
+          </p>
+          <div id="profiles" class="profiles"></div>
+          <p id="no-profiles" class="muted hidden">No Up users yet.</p>
+        </div>
+
+        <form class="card" id="add-profile">
+          <h2>Add an Up user</h2>
+          <div class="grid two">
+            <label>Name
+              <input id="profile-name" placeholder="e.g. Natalia" maxlength="40">
+            </label>
+            <label>Personal access token
+              <input id="profile-token" type="password" placeholder="up:yeah:…" autocomplete="off" required>
+            </label>
+          </div>
+          <details class="help">
+            <summary>How do I get a token?</summary>
+            <ol>
+              <li>On your computer, go to <strong>api.up.com.au</strong> and follow the link to get a personal access token.</li>
+              <li>Scan the QR code with the Up app (each person does this on their own phone).</li>
+              <li>Copy the whole token - it starts with <code>up:yeah:</code> - and paste it here.</li>
+            </ol>
+            <p>Tokens can read your transactions, so keep them private. You can revoke one any time by generating a new token.</p>
+          </details>
+          <div class="row gap">
+            <button class="btn primary" type="submit">Test &amp; add</button>
+          </div>
+          <div id="profile-test-result"></div>
+        </form>
+      </section>
+
+      <!-- ACTUAL -->
+      <section id="tab-actual" class="tab hidden">
+        <form class="card" id="actual-form">
+          <h2>Actual Budget connection</h2>
+          <div class="grid two">
+            <label>Server URL
+              <input id="actual-url" placeholder="http://192.168.1.20:5006" required>
+              <small>The address you open Actual at. From inside Docker, <code>localhost</code> means the container itself - use your computer's IP or <code>network_mode: host</code>.</small>
+            </label>
+            <label>Server password
+              <input id="actual-password" type="password" autocomplete="off">
+              <small id="actual-password-hint"></small>
+            </label>
+            <label>Sync ID
+              <input id="actual-syncid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required>
+              <small>In Actual: Settings → Show advanced settings → Sync ID.</small>
+            </label>
+            <label>End-to-end encryption password <span class="muted">(optional)</span>
+              <input id="actual-e2e" type="password" autocomplete="off">
+              <small id="actual-e2e-hint">Only if your budget file is encrypted.</small>
+            </label>
+          </div>
+          <div class="row gap">
+            <button class="btn" type="button" id="actual-test">Test connection</button>
+            <button class="btn primary" type="submit">Save</button>
+          </div>
+          <div id="actual-test-result"></div>
+        </form>
+      </section>
+
+      <!-- MAPPING -->
+      <section id="tab-mapping" class="tab hidden">
+        <div class="card">
+          <div class="row between">
+            <h2>Account mapping</h2>
+            <button class="btn small" id="mapping-reload">Reload accounts</button>
+          </div>
+          <p class="muted">Pick the Actual account each Up account should import into. Map both sides of a transfer (for example Spending and a Saver) so Actual records it as a transfer instead of income and spending.</p>
+          <div id="mapping-status" class="muted">Loading…</div>
+          <table class="table mapping hidden" id="mapping-table">
+            <thead><tr><th>Up account</th><th></th><th>Actual account</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="row gap">
+            <button class="btn primary" id="mapping-save" disabled>Save mapping</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab hidden">
+        <form class="card" id="settings-form">
+          <h2>Sync schedule</h2>
+          <label class="switch"><input type="checkbox" id="set-autosync"> <span>Sync automatically</span></label>
+
+          <div class="grid two" id="schedule-fields">
+            <label>How often
+              <select id="set-frequency">
+                <option value="*/15 * * * *">Every 15 minutes</option>
+                <option value="*/30 * * * *">Every 30 minutes</option>
+                <option value="0 * * * *">Every hour</option>
+                <option value="0 */2 * * *">Every 2 hours</option>
+                <option value="0 */6 * * *">Every 6 hours</option>
+                <option value="0 6,18 * * *">Twice a day (6am &amp; 6pm)</option>
+                <option value="daily">Once a day at…</option>
+                <option value="weekly">Once a week on…</option>
+                <option value="custom">Custom (cron expression)</option>
+              </select>
+            </label>
+            <label id="field-time" class="hidden">Time
+              <input type="time" id="set-time" value="06:00">
+            </label>
+            <label id="field-weekday" class="hidden">Day
+              <select id="set-weekday">
+                <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+                <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+              </select>
+            </label>
+            <label id="field-cron" class="hidden">Cron expression
+              <input id="set-cron" placeholder="0 * * * *">
+              <small>minute hour day month weekday - see crontab.guru</small>
+            </label>
+            <label>Timezone
+              <input id="set-timezone" list="timezones" placeholder="Australia/Brisbane">
+              <datalist id="timezones">
+                <option value="Australia/Brisbane"><option value="Australia/Sydney"><option value="Australia/Melbourne">
+                <option value="Australia/Canberra"><option value="Australia/Hobart"><option value="Australia/Adelaide">
+                <option value="Australia/Darwin"><option value="Australia/Perth"><option value="Pacific/Auckland"><option value="UTC">
+              </datalist>
+              <small>Used for the schedule and for transaction dates. <a href="#" id="use-browser-tz">Use this browser's timezone</a></small>
+            </label>
+          </div>
+          <p class="muted small" id="schedule-preview"></p>
+
+          <h2>Import</h2>
+          <div class="grid two">
+            <label>Days to look back on each sync
+              <input type="number" id="set-lookback" min="1" max="90">
+              <small>Catches pending transactions that settle later. 7 is usually right.</small>
+            </label>
+            <label>Import transactions from
+              <input type="date" id="set-syncstart">
+              <small>Nothing before this date is imported. Leave blank for all history.</small>
+            </label>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-fullstartup"> <span>Full resync every time the container starts</span></label>
+          <label class="switch"><input type="checkbox" id="set-matchbyname"> <span>Automatically match unmapped Up accounts to Actual accounts with the same name</span></label>
+
+          <div class="row gap"><button class="btn primary" type="submit">Save settings</button></div>
+        </form>
+
+        <form class="card" id="password-form">
+          <h2>Web UI password</h2>
+          <p class="muted" id="password-status"></p>
+          <div class="grid two">
+            <label>New password <input type="password" id="set-password" minlength="8" autocomplete="new-password"></label>
+            <label>Confirm <input type="password" id="set-password2" minlength="8" autocomplete="new-password"></label>
+          </div>
+          <div class="row gap">
+            <button class="btn primary" type="submit">Set password</button>
+            <button class="btn danger hidden" type="button" id="clear-password">Remove password</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- LOGS -->
+      <section id="tab-logs" class="tab hidden">
+        <div class="card">
+          <div class="row between">
+            <h2>Logs</h2>
+            <label class="switch inline"><input type="checkbox" id="logs-follow" checked> <span>Auto-refresh</span></label>
+          </div>
+          <pre id="logs" class="logs"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
