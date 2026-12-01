@@ -102,3 +102,8 @@ local.settings.json
 __blobstorage__
 __queuestorage__
 __azurite_db*__.json
+
+# Runtime data (web UI settings, sync state, Actual cache)
+BankAPICollect/data/
+data/
+up-importer-data/

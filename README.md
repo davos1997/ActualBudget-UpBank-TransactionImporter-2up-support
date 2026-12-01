@@ -1,136 +1,144 @@
 # Up Bank → [Actual Budget](https://github.com/actualbudget/actual-server) Importer
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Docker Pulls](https://img.shields.io/docker/pulls/nodemana/actualbudgetupimporter)](https://hub.docker.com/r/nodemana/actualbudgetupimporter)
-[![Open Issues](https://img.shields.io/github/issues/Nodemana/ActualBudget-UpBank-TransactionImporter)](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter/issues)
+
+> Fork of [Nodemana/ActualBudget-UpBank-TransactionImporter](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter)
+> adding **2Up / multiple Up users**, a **web UI** for setup, and **editable settings** such as sync frequency.
 
 **Automatically sync your Up Bank transactions with Actual Budget** – no manual CSV exports needed!
 
 🚀 **Key Features**:
-- **One-Time Setup**: Map accounts once, sync forever.
-- **Hourly Updates**: Transactions sync every hour via Docker.
+- **Web UI**: Set everything up in your browser – no `.env` editing or copying IDs from logs.
+- **2Up & multiple Up users**: Add a token for each person. Shared 2Up accounts are detected and imported once, and transfers between your accounts and 2Up are linked.
+- **Settings you can change any time**: Sync frequency (every 15 min to weekly), timezone, look-back window, start date – applied instantly, no restart.
 - **Self-Hosted & Private**: Your data stays on your machine.
-- **Free & Open Source**: No subscriptions, no tracking.
+- **Backwards compatible**: Existing `.env` / docker-compose setups keep working unchanged.
 
 Built for Up Bank users who love Actual Budget but hate manual imports.
 
 ## Roadmap
 
 - [x] **Docker**: Containerised setup.
-- [ ] **2Up Compatibility**: Allow for multiple Up accounts including 2Up.
-- [ ] **Web UI**: Browser-based setup for non-technical users.
-- [ ] **Settings**: Allow users to easily change settings like sync frequency.
+- [x] **2Up Compatibility**: Allow for multiple Up accounts including 2Up.
+- [x] **Web UI**: Browser-based setup for non-technical users.
+- [x] **Settings**: Allow users to easily change settings like sync frequency.
 - [ ] **Stock Portfolio Import**: Automatic imports of your stock portfolio as an off-budget account.
 
-## Why Use This?
+## Quickstart (Docker + web UI)
 
-If you’re an **[Up Bank](https://up.com.au/)** user who loves **[Actual Budget](https://github.com/actualbudget/actual-server)**, you’ve probably:
-- Wasted time manually exporting CSV files
-- Forgotten to sync transactions for weeks
-- Felt frustrated by Actual Budget’s lack of direct integration
+### 1. Start the container
 
-This tool solves those problems by automating everything. No more spreadsheets!
+Save this as `docker-compose.yml` (or use the one in this repo):
 
-## Quickstart (Docker Recommended)
-
-### 1. Pull Docker Image
-The docker image is hosted on docker hub: https://hub.docker.com/r/nodemana/actualbudgetupimporter/tags.
-
-`docker pull nodemana/actualbudgetupimporter:latest`
-
-### 2. Obtain Up Bank API Key:
-- Log in to your Up Bank online banking portal.
-- Navigate to the developer section (may vary depending on Up Bank's interface).
-- Generate a new API key and copy it for later use.
-
-### 3. Obtain Actual Budget Credentials:
-- Log in to your Actual Budget account.
-- Top left click your budget -> Settings -> Advanced Settings -> Then record your Sync ID.
-- Locate your Actual Budget Account IDs. (These are IDs for each of your individual on or off budget accounts).
-
-### 4. Set up your `.env` File
-```# .env
-ACTUAL_BUDGET_ID="your_sync_id"
-ACTUAL_BUDGET_PASSWORD="your_password"
-UP_BANK_ACCESS_TOKEN="your_up_api_key"
-ACTUAL_BUDGET_SERVER_URL="http://localhost:5006"  # Change if hosted
-ACTUAL_BUDGET_ENCRYPTION_PASSWORD="your_E2E_encryption_password"
-CRON_SCHEDULE="0 * * * *" #schedule for updates i.e. "0 * * * *" will update transactions on minute 0 of every hour (hourly). "5 0 * * *" will update transactions daily at 12:05am.
-UTC_TIMEZONE_OFFSET=0 #Default is 0, add your local UTC timesone offset like +10 or -10 etc.
-UP_BANK_SYNC_START="your_sync_start_date" # Date & time in rfc-3339 format YYYY-MM-DDTHH:MM:SS[Z or +HH:MM]
-```
-
-ℹ️ **Tip:** If you're not familiar with cron syntax, check out [cronguru](https://crontab.guru).
-
-### 5. Run the container to get your accound ID's
-Now we need to run the docker image so that we can extract our account id's.
-
-`docker run --env-file .env nodemana/actualbudgetupimporter:latest`
-
-if you are running actual budget server on your local machine then you will need to pass --network="host"
-So you would run:
-
-`docker run --env-file .env --network="host" nodemana/actualbudgetupimporter:latest`
-
-**(This will fail but print your Up/Actual Budget account IDs – copy these)**
-
-### 5. Update `.env` with account mappings:
-Record these in your .env files like so:
-```
-# left is up id, right is actual budget id
-UP_ACCOUNT_MAPPING={"up_account1": "actual_budget_account1","up_account2": "actual_budget_account1"}
-```
-⚠️ **Security Note**:
-Never commit your `.env` file or share API keys. Up Bank tokens have full read access to your transactions!
-
-Explanation of `UP_ACCOUNT_MAPPING`: This section is crucial for mapping your Up Bank accounts to the correct accounts in Actual Budget. You need to replace the placeholder IDs with your actual IDs. For example:
-```
-{
-  "12345678-abcd-efgh-ijkl-1234567890ab": "98765432-zyxw-vuts-rqpo-0987654321dc",
-  "98765432-zyxw-vuts-rqpo-0987654321dc": "56789012-lkjh-gfed-cba9-2109876543fe"
-}
-```
-
-This maps the Up Bank account with ID `12345678-abcd-efgh-ijkl-1234567890ab` to the Actual Budget account with ID `98765432-zyxw-vuts-rqpo-0987654321dc`, and so on. You can add as many mappings as you'd like.
-
-### 6. Run the final container
-Now we have all the variables we need, we can now run the docker container in the background.
-
-_You can either use docker run or compose._
-
-  Docker run:
-
-  `docker run -d --env-file .env --network="host" nodemana/actualbudgetupimporter:latest`
-
-  Docker compose:
-
-  - Create the compose file 'docker-compose.yml' in your working directory.
-  - Update the example compose file below as applicable.
-
-```# docker-compose.yml
+```yml
 services:
   actualbudgetupimporter:
-    image: nodemana/actualbudgetupimporter:latest
+    build: https://github.com/YOUR_USERNAME/ActualBudget-UpBank-TransactionImporter.git#main
     container_name: actualbudget-up-sync
-    env_file: ./.env # Path to your environment variables dotenv file (.env). Default './.env' if your dotenv file is in the same directory as your composefile.
-    #environment: # Enable if you're defining any environemnt variables in your compose (rather than via dotenv). Do not enable on its own - if enabled, you must pass one or more variables (i.e. '- TZ=Etc/UTC')
-      #- TZ=Etc/UTC # If you're defining a timezone for the container here, rather than in your dotenv file, enable this and the line above 'environemnt:'. This is optional.
-    #network_mode: host # If you are running actual budget server on your local machine then you will need to pass 'network_mode: host', so enable this.
-    #restart: unless-stopped # Restart policy. Default flag is `no`. More info here: https://docs.docker.com/engine/containers/start-containers-automatically/#use-a-restart-policy
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./up-importer-data:/data   # keeps your settings
+    environment:
+      - TZ=Australia/Brisbane
+    restart: unless-stopped
 ```
 
-ℹ️ **Tip:** Commands in the example compose file that start with '#' are commented out and not enabled. To enable them, remove the proceeding '#' (i.e. `#network_mode: host'` is disabled, `network_mode: host` in enabled.)
+Then run `docker compose up -d`.
 
-- Run your compose file.
-`docker compose up -d`
+ℹ️ If Actual runs on the **same machine** and you normally open it at `http://localhost:5006`, either use your machine's LAN IP
+(e.g. `http://192.168.1.20:5006`) in the web UI, or add `network_mode: host` (and remove `ports:`).
 
-**Done!** Transactions sync hourly.
+### 2. Open the web UI
+
+Go to `http://<your-server>:8080` and work through the four steps on the Overview page:
+
+1. **Up accounts** – paste your Up personal access token (get one at [api.up.com.au](https://api.up.com.au)). If you have a
+   2Up partner, they add their own token too. Each token is tested before it's saved.
+2. **Actual Budget** – server URL, password and Sync ID (Actual → Settings → Show advanced settings). Hit **Test connection**.
+3. **Account mapping** – pick which Actual account each Up account imports into. No more copying IDs out of the logs.
+4. **Settings** – choose how often to sync and your timezone.
+
+After you save the mapping you'll be offered a first sync. That's it.
+
+### 3. Set a password
+
+If anyone else can reach port 8080, set a web UI password under **Settings** (or with the `WEBUI_PASSWORD` environment variable).
+The UI never sends your tokens or passwords back to the browser, and `config.json` is stored with `0600` permissions.
+
+## 2Up and multiple Up users
+
+Each Up token only sees one person's accounts plus any 2Up accounts they're part of. To sync both partners:
+
+- Add a token for each person on the **Up accounts** tab (or `UP_BANK_ACCESS_TOKEN_2` etc. – see below).
+- The 2Up account shows up under both people but is **fetched and imported once**.
+- Map both partners' Spending accounts and the 2Up account. Transfers between them (e.g. "Transfer to 2Up") are then recorded
+  as transfers in Actual instead of spending + income.
+- If one token stops working, the other person's accounts and the shared 2Up account keep syncing.
+
+You can also use this with a single token – 2Up accounts already visible to your token are now paginated correctly, so people
+with lots of Savers no longer lose accounts past the first page.
+
+## Settings
+
+| Setting | What it does | Default |
+|---|---|---|
+| Sync automatically | Turn scheduled syncing on/off | On |
+| How often | Every 15/30 min, hourly, every 2/6 h, twice a day, daily at a time, weekly, or a custom cron expression. A preview shows the next three runs. | Hourly |
+| Timezone | Used for the schedule **and** transaction dates (so a 11pm purchase lands on the right day) | `TZ` env or UTC |
+| Days to look back | Each scheduled sync re-checks this many days, so pending transactions that settle later are updated | 7 |
+| Import transactions from | Nothing before this date is imported | All history |
+| Full resync on container start | Re-imports everything since the start date each time the container starts | On for env-var setups, off for web-UI setups |
+| Match by name | Unmapped Up accounts go to an Actual account with the same name | On |
+
+The very first sync always imports everything since your start date; after that, syncs only look back the configured number of days.
+**Full resync** on the Overview page re-imports everything again any time – duplicates are skipped by Actual.
+
+## Upgrading from the original image / using environment variables
+
+Nothing breaks. If `/data/config.json` doesn't exist, the importer reads the same environment variables as before
+(`UP_BANK_ACCESS_TOKEN`, `UP_ACCOUNT_MAPPING`, `CRON_SCHEDULE`, `UP_BANK_SYNC_START`, `UTC_TIMEZONE_OFFSET`, `ACTUAL_BUDGET_*`).
+The web UI shows those values, and the first time you click **Save** they're copied into `/data/config.json`, which then takes priority.
+
+To keep the web UI's settings across container rebuilds, mount a volume at `/data` and publish port 8080.
+
+New optional environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `UP_BANK_ACCESS_TOKEN_2`, `UP_BANK_ACCESS_TOKEN_3`, … | Extra Up users (e.g. your 2Up partner) |
+| `UP_BANK_PROFILE_NAME_2`, … | Display name for each extra token |
+| `UP_BANK_ACCESS_TOKENS` | Alternative: `{"David":"up:yeah:…","Natalia":"up:yeah:…"}` or a comma-separated list |
+| `TZ` | Timezone, e.g. `Australia/Brisbane` (preferred over `UTC_TIMEZONE_OFFSET`) |
+| `LOOKBACK_DAYS` | Days re-checked on each scheduled sync (default 7) |
+| `FULL_SYNC_ON_STARTUP` | `true`/`false` |
+| `WEBUI_PASSWORD` | Password for the web UI (overrides one set in the UI) |
+| `WEB_PORT` | Web UI port (default 8080) |
+| `DISABLE_WEB_UI` | `true` to run headless like the original |
+| `DATA_DIR` | Where settings/state are stored (default `/data` in Docker) |
+
+⚠️ **Security Note**: Never commit your `.env` file or `config.json`. Up Bank tokens have full read access to your transactions!
+
+## Project layout
+
+```
+BankAPICollect/
+  update.js            entry point: web UI + scheduler + startup sync
+  startup.js           one-off sync for host cron (node startup.js [--incremental])
+  src/config.js        config.json + legacy env vars
+  src/up.js            Up API client (multi-token, paginated, 2Up de-duplication)
+  src/actual.js        Actual API wrapper (serialised access)
+  src/transform.js     Up → Actual transaction rules (transfers, Round Up, Cover/Forward, cashback)
+  src/sync.js          sync engine + history
+  src/cron.js          timezone-aware cron
+  src/scheduler.js     applies the schedule live
+  src/web/             web UI (no extra dependencies)
+  test/run.js          npm test
+```
 
 ## Need Help? Found a Bug?
 
 - [Open an Issue](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter/issues)
-
-✨ **Star this repo** if it saved you time!
 
 ## Contributing
 
@@ -139,8 +147,6 @@ services:
 3. Commit changes: `git commit -m 'feat: add awesome feature'`
 4. Push: `git push origin feat/awesome-feature`
 5. Open a PR!
-
-First time contributing? Check out [good first issues](https://github.com/Nodemana/ActualBudget-UpBank-TransactionImporter/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22).
 
 <details>
 <summary>Source Code Installation Steps</summary>
@@ -167,9 +173,9 @@ First time contributing? Check out [good first issues](https://github.com/Nodema
     `nvm -v`
 This should print the installed nvm version.
 
-#### 4. Install Node.js version 18.14.1:
-- Use the following command to install Node.js version 18.14.1:
-  `nvm install 18.14.1`
+#### 4. Install Node.js version 20:
+- Use the following command to install Node.js version 20:
+  `nvm install 20`
 
 #### 5. Verify Node.js installation:
 - Run the following commands to verify the installed Node.js version and npm version:
@@ -177,7 +183,7 @@ This should print the installed nvm version.
 node -v
 npm -v
 ```
-These should print v18.14.1 for Node.js and the corresponding npm version.
+These should print v20.x for Node.js and the corresponding npm version.
 
 #### 6. Install Project Dependencies:
 Navigate to the cloned repository directory using the cd command in your terminal. Then, run the following command to install the project's dependencies:
@@ -204,7 +210,6 @@ This will download and install all the necessary libraries needed for the script
 export ACTUAL_BUDGET_ID=
 export ACTUAL_BUDGET_PASSWORD=
 export ACTUAL_BUDGET_SERVER_URL=    # http://localhost:5006
-export ACTUAL_BUDGET_UP_ACCOUNT_ID=
 
 # left is up id, right is actual budget id
 export UP_ACCOUNT_MAPPING='{
@@ -218,6 +223,8 @@ export UP_BANK_ACCESS_TOKEN=
 **Important**: Never commit this file to your version control system (e.g., GitHub) as it contains sensitive information.
 
 #### 10. Running the Script (Simplified Method):
+
+Tip: `npm start` (from `BankAPICollect/`) runs the full app with the web UI on port 8080, so you can skip editing `autorun.sh` and set everything up in the browser instead.
 
 Option 1: Manual Execution
 

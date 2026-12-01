@@ -14,4 +14,13 @@ RUN npm install --build-from-source
 
 COPY BankAPICollect/ ./
 
+# Settings saved from the web UI, sync history and Actual's local cache live here.
+ENV DATA_DIR=/data \
+    WEB_PORT=8080
+VOLUME ["/data"]
+EXPOSE 8080
+
+HEALTHCHECK --interval=60s --timeout=5s --start-period=20s \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.WEB_PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(process.env.DISABLE_WEB_UI==='true'?0:1))"
+
 CMD ["node", "update.js"]

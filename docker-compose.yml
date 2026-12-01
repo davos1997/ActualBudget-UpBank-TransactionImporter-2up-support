@@ -1,0 +1,15 @@
+services:
+  actualbudgetupimporter:
+    build: .                      # or use a published image of this fork
+    container_name: actualbudget-up-sync
+    ports:
+      - "8080:8080"               # web UI → http://<your-server>:8080
+    volumes:
+      - ./up-importer-data:/data  # keeps your settings and sync history
+    environment:
+      - TZ=Australia/Brisbane     # optional; can also be set in the web UI
+      # - WEBUI_PASSWORD=change-me  # optional; or set a password in the web UI
+    # env_file: ./.env            # optional: existing .env setups still work
+    # network_mode: host          # use if Actual runs on this same machine at localhost
+                                  # (remove "ports" above when using host networking)
+    restart: unless-stopped

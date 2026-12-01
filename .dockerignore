@@ -10,3 +10,5 @@ startup.js
 autorun.sh
 run.sh
 actual-server
+BankAPICollect/data
+up-importer-data

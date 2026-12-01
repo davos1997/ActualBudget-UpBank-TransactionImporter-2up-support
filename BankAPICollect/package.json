@@ -1,10 +1,11 @@
 {
   "name": "bankapiconnect",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "",
   "scripts": {
-    "start": "func start",
-    "test": "echo \"No tests yet...\""
+    "start": "node update.js",
+    "sync": "node startup.js",
+    "test": "node test/run.js"
   },
   "dependencies": {
     "@actual-app/api": "^26.5.2",
