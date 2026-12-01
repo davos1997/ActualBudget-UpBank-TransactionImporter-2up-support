@@ -1,14 +1,12 @@
-const BankAPILib = require('./src/functions/GetBankTransactions');
+// One-off full sync without the web UI or scheduler (used by autorun.sh / cron).
+try { require('dotenv').config(); } catch { /* optional */ }
 
-async function main() {
-  try {
-    const connection = await BankAPILib.AuthenticateUp();
-    const accounts = connection.data.data;
+const logger = require('./src/logger');
+logger.install();
+const config = require('./src/config');
+const { runSync } = require('./src/sync');
 
-    await BankAPILib.uploadTransactions(accounts);
-  } catch (error) {
-    console.error('Error:', error);
-  }
-}
-
-main();
+logger.registerSecrets(config.allSecrets());
+runSync({ mode: process.argv.includes('--incremental') ? 'incremental' : 'full', reason: 'cli' })
+    .then(run => process.exit(run.status === 'error' ? 1 : 0))
+    .catch(e => { console.error(e); process.exit(1); });
